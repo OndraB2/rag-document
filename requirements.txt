@@ -1,0 +1,10 @@
+pypdf
+chromadb
+ollama
+streamlit
+python-dotenv
+langchain
+langchain-ollama
+langchain-openai
+langchain-anthropic
+langsmith
