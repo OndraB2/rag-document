@@ -27,5 +27,10 @@ CHUNK_SIZE = 800      # znaků
 CHUNK_OVERLAP = 150   # znaků
 TOP_K = 5
 
+# Kosinová vzdálenost nejbližší nalezené pasáže. Nad prahem se dotaz bere jako mimo
+# obsah knihy a LLM se vůbec nevolá. Kalibrováno na 16 dotazech: nejhorší "v knize"
+# 0.273, nejlepší "mimo knihu" 0.358 -> práh je uprostřed mezery. 2.0 = vypnuto.
+DISTANCE_THRESHOLD = 0.32
+
 # Embedding dotazů běží na CPU, aby měla LLM celou GPU pro sebe
 QUERY_EMBED_OPTIONS = {"num_gpu": 0}

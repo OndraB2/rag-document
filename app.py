@@ -4,7 +4,7 @@ import streamlit as st
 from langsmith import trace
 
 import config
-from ask import pages_label, retrieve, stream_answer
+from ask import is_relevant, pages_label, retrieve, stream_answer
 
 st.set_page_config(page_title="Dopamine Nation – RAG", page_icon="📖")
 st.title("📖 Dopamine Nation – ptej se knihy")
@@ -24,6 +24,11 @@ if col.count() == 0:
 with st.sidebar:
     st.header("Nastavení")
     k = st.slider("Počet pasáží (k)", 1, 10, config.TOP_K)
+    threshold = st.slider(
+        "Práh vzdálenosti", 0.0, 1.0, config.DISTANCE_THRESHOLD, 0.01,
+        help="Když je nejbližší pasáž dál než práh, dotaz je mimo obsah knihy "
+             "a LLM se vůbec nevolá. Reálné hodnoty leží zhruba 0.15–0.50, 1.0 = vypnuto.",
+    )
     model = st.selectbox("LLM model", config.MODELS, index=config.MODELS.index(config.LLM_MODEL))
     st.caption(f"{col.count()} chunků v databázi")
     if st.button("Vymazat chat"):
@@ -55,7 +60,11 @@ if question := st.chat_input("Zeptej se na knihu (anglicky)…"):
     with st.chat_message("assistant"), trace("rag", inputs={"question": question, "k": k, "model": model}) as run:
         with st.spinner("Hledám v knize…"):
             hits = retrieve(col, question, k)
-        text = st.write_stream(stream_answer(question, hits, model=model))
+        text = st.write_stream(stream_answer(question, hits, model=model, threshold=threshold))
         run.end(outputs={"answer": text})
-        show_sources(hits)
-    st.session_state.messages.append({"role": "assistant", "content": text, "hits": hits})
+        relevant = is_relevant(hits, threshold)
+        if relevant:
+            show_sources(hits)
+    st.session_state.messages.append(
+        {"role": "assistant", "content": text, "hits": hits if relevant else None}
+    )
